@@ -23,6 +23,5 @@ export const handleSubmitAnswer = async (req, res) => {
 // GET /api/games/history    (login required)
 export const handleGetHistory = async (req, res) => {
     const games = await gameService.getHistory(req.user.id);
-    console.log("keshav res.json games",games);
     res.json({ games });
 };

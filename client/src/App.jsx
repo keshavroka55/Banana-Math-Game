@@ -15,6 +15,7 @@ import NotFoundPage from './pages/NotFoundPage'
 import PlayPage from './pages/PlayPage'
 import ProfilePage from './pages/ProfilePage'
 import RegisterPage from './pages/RegisterPage'
+import VersusPage from './pages/VersusPage'
 
 // All routes in one place. Public pages first, then pages that need a login, then admin.
 export default function App() {
@@ -27,6 +28,8 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/play" element={<PlayPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
+          {/* Multiplayer needs an account: the match result is saved for both players. */}
+          <Route path="/versus" element={<ProtectedRoute><VersusPage /></ProtectedRoute>} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/auth/callback" element={<GoogleCallbackPage />} />

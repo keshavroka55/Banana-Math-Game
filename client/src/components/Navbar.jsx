@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Banana, LogOut, Menu, Shield, X } from 'lucide-react'
+import { Banana, LogOut, Menu, Shield, Swords, X } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import Button from './Button'
 
@@ -21,7 +21,7 @@ export default function Navbar() {
     <header className="navbar">
       <div className="navbar-inner container">
         <Link to="/" className="brand" onClick={closeMenu}>
-          <Banana aria-hidden="true" />
+          <span className="brand-mark"><Banana size={20} aria-hidden="true" /></span>
           <span>Banana Math</span>
         </Link>
 
@@ -36,7 +36,8 @@ export default function Navbar() {
         </button>
 
         <nav id="main-nav" className={`nav-links ${menuOpen ? 'open' : ''}`} aria-label="Main">
-          <NavLink to="/play" onClick={closeMenu}>Play</NavLink>
+          <NavLink to="/play" onClick={closeMenu}>Solo</NavLink>
+          <NavLink to="/versus" onClick={closeMenu}><Swords size={16} aria-hidden="true" /> Versus</NavLink>
           <NavLink to="/leaderboard" onClick={closeMenu}>Leaderboard</NavLink>
 
           {user ? (

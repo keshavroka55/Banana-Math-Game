@@ -1,45 +1,79 @@
-/* Design tokens + global styles. Change a colour here and the whole app follows. */
+/* ═══════════════════════════════════════════════════════════
+   Design tokens + global styles.
+   Change a value here and the whole app follows.
+
+   Neutral surface palette follows the Open Source Nepal site
+   (page background #f6f7f9, white cards, soft grey borders).
+   Banana yellow stays the brand colour of the game.
+   ═══════════════════════════════════════════════════════════ */
 :root {
-  --bg: #fff8e7;            /* warm off-white */
+  /* surfaces */
+  --bg: #f6f7f9;
   --surface: #ffffff;
-  --text: #2b2a28;          /* charcoal */
-  --muted: #6b675f;
-  --accent: #ffd43b;        /* banana yellow */
+  --surface-2: #f1f3f6;
+  --border: #e4e7ec;
+  --border-strong: #cdd2da;
+
+  /* text */
+  --text: #101828;
+  --text-soft: #344054;
+  --muted: #667085;
+
+  /* brand: banana */
+  --accent: #ffd43b;
   --accent-strong: #f5b800;
-  --accent-soft: #fff1b8;
-  --border: #eadfc4;
-  --success: #1f7a38;
-  --success-bg: #e6f6ea;
+  --accent-soft: #fff6d1;
+  --accent-ink: #6b4a00;
+
+  /* the two players */
+  --side-a: #f5b800;
+  --side-a-soft: #fff3c4;
+  --side-b: #0e9aa7;
+  --side-b-soft: #d9f4f6;
+
+  /* status */
+  --success: #067647;
+  --success-bg: #e7f6ee;
   --danger: #b42318;
-  --danger-bg: #fdecea;
-  --focus: #1d4ed8;
+  --danger-bg: #fdeceb;
+  --warn: #93370d;
+  --warn-bg: #fff1e0;
+  --focus: #2563eb;
+
+  /* shape + depth */
   --radius: 14px;
-  --shadow: 0 2px 10px rgba(43, 42, 40, 0.08);
+  --radius-sm: 10px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 8px 24px -12px rgba(16, 24, 40, 0.12);
   --space: 1rem;
-  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Fredoka', 'Inter', system-ui, sans-serif;
+
+  font-family: var(--font-ui);
   color: var(--text);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); min-height: 100vh; }
-h1, h2, h3 { line-height: 1.2; margin: 0; font-weight: 800; }
-h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); }
-h2 { font-size: 1.25rem; }
+body { margin: 0; background: var(--bg); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { line-height: 1.15; margin: 0; font-weight: 700; letter-spacing: -0.02em; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); }
+h2 { font-size: 1.2rem; }
 p { margin: 0; }
-a { color: #8a5a00; font-weight: 600; }
+a { color: var(--accent-ink); font-weight: 600; }
 img { max-width: 100%; display: block; }
 
 /* Visible keyboard focus for everything interactive */
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-.skip-link { position: absolute; left: -999px; background: var(--text); color: #fff; padding: 0.5rem 1rem; z-index: 100; }
+.skip-link { position: absolute; left: -999px; background: var(--text); color: #fff; padding: 0.5rem 1rem; z-index: 100; border-radius: 8px; }
 .skip-link:focus { left: 0.5rem; top: 0.5rem; }
 
 .app { min-height: 100vh; display: flex; flex-direction: column; }
-.main { flex: 1; padding: 2rem 0 3rem; }
-.container { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 1rem; }
+.main { flex: 1; padding: 2rem 0 3.5rem; }
+.container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 1.25rem; }
 .container.narrow { max-width: 640px; }
 
 /* Layout helpers */
@@ -48,10 +82,11 @@ img { max-width: 100%; display: block; }
 .center-text { text-align: center; }
 .muted { color: var(--muted); }
 .button-row { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
+.grid-2 { display: grid; gap: var(--space); grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 .grid-3 { display: grid; gap: var(--space); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .grid-4 { display: grid; gap: var(--space); grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
-.page-title { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.page-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

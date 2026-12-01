@@ -29,6 +29,10 @@ model User {
   refreshTokens RefreshToken[]
   games Game[]
 
+  matchesAsA Match[] @relation("MatchPlayerA")
+  matchesAsB Match[] @relation("MatchPlayerB")
+  matchesWon Match[] @relation("MatchWinner")
+
   @@map("users")
 }
 
@@ -107,3 +111,34 @@ model Question {
   @@map("questions")
 }
 
+
+enum MatchEndReason {
+  score   // someone pulled the rope to the end
+  forfeit // someone left or lost the connection
+}
+
+model Match {
+  id String @id @default(uuid())
+
+  playerAId String
+  playerA   User   @relation("MatchPlayerA", fields: [playerAId], references: [id], onDelete: Cascade)
+  playerBId String
+  playerB   User   @relation("MatchPlayerB", fields: [playerBId], references: [id], onDelete: Cascade)
+
+  winnerId String?
+  winner   User?   @relation("MatchWinner", fields: [winnerId], references: [id], onDelete: SetNull)
+
+  scoreA    Int @default(0)  // correct answers of player A
+  scoreB    Int @default(0)
+  finalRope Int @default(0)  // -3..+3, positive = player A's side
+  rounds    Int @default(0)  // puzzles played
+
+  endReason MatchEndReason
+  startedAt DateTime
+  endedAt   DateTime @default(now())
+
+  @@index([playerAId])
+  @@index([playerBId])
+  @@index([endedAt])
+  @@map("matches")
+}

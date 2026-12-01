@@ -1,3 +1,5 @@
+import { getRabbitChannel, QUEUE_NAME } from "../config/rabbitmq.js";
+
 export const publishUserRegisteredEvent = async (user) => {
     const event = {
         event: "USER_REGISTERED",

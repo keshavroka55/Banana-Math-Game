@@ -6,6 +6,7 @@ import { AuthProvider } from './context/AuthContext'
 import './styles/base.css'
 import './styles/components.css'
 import './styles/pages.css'
+import './styles/versus.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

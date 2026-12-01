@@ -10,6 +10,9 @@ import gameRoutes from "./modules/game/game.routes.js";
 import leaderboardRoutes from "./modules/leaderboard/leaderboard.routes.js";
 import adminRoutes from "../src/modules/admin/admin.routes.js";
 
+import versusRoutes from "./modules/versus/versus.routes.js";  
+
+
 import { AppError } from "./utils/AppError.js";
 
 import path from "node:path";
@@ -36,7 +39,6 @@ app.use(passport.initialize());
 
 app.use(cors({
     origin: config.CLIENT_URL,
-    // origin: ["http://127.0.0.1:5501", "http://localhost:5501"],
     credentials: true,
 }));
 
@@ -50,6 +52,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/games", gameRoutes);
 app.use("/api/leaderboard", leaderboardRoutes);
 app.use("/api/admin", adminRoutes);
+
+app.use("/api/matches", versusRoutes);
 
 
 

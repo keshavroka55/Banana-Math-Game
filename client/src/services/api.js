@@ -52,6 +52,9 @@ export function clearTokens() {
 
 export const hasStoredSession = () => Boolean(readCsrf())
 
+// The socket handshake needs the current access token (it is kept in memory only).
+export const getAccessToken = () => accessToken
+
 // AuthContext registers a callback here so the UI can log the user out
 // when the backend says the session can no longer be refreshed.
 export function onSessionExpired(listener) {
