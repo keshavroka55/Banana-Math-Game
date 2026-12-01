@@ -1,5 +1,5 @@
 import prisma from "../../prisma.js";
-import { registerUser, loginUser, requestPasswordReset,resetPassword } from "./auth.service.js";
+import { registerUser, loginUser, requestPasswordReset, resetPassword } from "./auth.service.js";
 import jwt from "jsonwebtoken";
 import { config } from "../../config/config.js";
 
@@ -10,7 +10,7 @@ import {
     hashToken,
     refreshCookieOptions,
 } from "../../utils/tokenUtils.js";
- 
+
 import {
     saveRefreshToken,
     deleteRefreshToken,
@@ -20,30 +20,30 @@ import {
 
 
 const isProduction = config.NODE_ENV === "production";
- 
+
 // ─── Helper: issue all three tokens at once ───────────────────────────────────
 const issueTokens = async (user, req) => {
-    const accessToken  = generateAccessToken(user);
+    const accessToken = generateAccessToken(user);
     const refreshToken = generateRefreshToken(user);
-    const csrfToken    = generateCsrfToken();
-    const tokenHash    = hashToken(refreshToken);
- 
+    const csrfToken = generateCsrfToken();
+    const tokenHash = hashToken(refreshToken);
+
     await saveRefreshToken({ // saving this info into the saveRefreshToken database table. 
-        userId:    user.id,
+        userId: user.id,
         tokenHash,
         csrfToken,
         userAgent: req.headers["user-agent"] || null,
         ipAddress: req.ip || null,
     });
- 
+
     return { accessToken, refreshToken, csrfToken };
 };
- 
+
 // ─── Helper: set refresh token cookie ────────────────────────────────────────
 const setRefreshCookie = (res, refreshToken) => {
     res.cookie("refreshToken", refreshToken, refreshCookieOptions(isProduction));
 };
- 
+
 // ─── Helper: clear refresh token cookie ──────────────────────────────────────
 // in the same of logout one: cleearcookies also need to match the options which is used on the setting cookies
 // same path, sameSite, and secure. if not match broswer can't delete and stay here. a critical bug need to know while doing. 
@@ -195,9 +195,9 @@ export const getMe = async (req, res) => {
     // req.user is set by verifyToken middleware
     res.json({
         user: {
-            id:    req.user.id,
+            id: req.user.id,
             email: req.user.email,
-            role:  req.user.role,
+            role: req.user.role,
         },
     });
 };
@@ -209,21 +209,21 @@ export const getMe = async (req, res) => {
 export const logout = async (req, res) => {
     try {
         const rawRefreshToken = req.cookies?.refreshToken;
- 
+
         if (rawRefreshToken) {
             await deleteRefreshToken(hashToken(rawRefreshToken));
         }
- 
+
         clearRefreshCookie(res);
- 
+
         res.json({ message: "Logged out successfully" });
     } catch (err) {
         console.error("Logout error:", err);
         res.status(500).json({ message: "Logout failed" });
     }
 };
- 
- 
+
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // POST /api/auth/logout-all
 // Logs out from ALL devices — deletes every refresh token for this user
@@ -280,16 +280,7 @@ export const googleCallback = async (req, res) => {
         const { accessToken, refreshToken, csrfToken } = await issueTokens(user, req);
         setRefreshCookie(res, refreshToken);
 
-        // ── Smart redirect logic ──────────────────────────────────────────────
-        let redirectPath;
-
-        if (user.isNewUser) {
-            redirectPath = "/select-role";
-        } else {
-            redirectPath = user.role === "admin" || user.role === "player"
-                ? "/dashboard"
-                : "/home";
-        }
+        const redirectPath = user.role === "admin" ? "/admin" : "/";
 
         // ── THIS IS THE PART To handle the tokes and URL. 
         const params = new URLSearchParams({
@@ -306,41 +297,6 @@ export const googleCallback = async (req, res) => {
     }
 };
 
-// endpoint to update user role after Google login
-// this is not used right now. 
-export const updateRole = async (req, res) => {
-    try {
-        const { role } = req.body;
-        const userId = req.user.id;
-
-        // Validate role
-        if (!['player'].includes(role)) {
-            return res.status(400).json({ message: "Invalid role selected" });
-        }
-
-        // Update user role in database
-        const updatedUser = await prisma.user.update({
-            where: { id: userId },
-            data: { role },
-            select: {
-                id: true,
-                name: true,
-                email: true,
-                role: true,
-                avatar: true,
-            },
-        });
-
-        res.json({
-            user: updatedUser,
-            accessToken: generateAccessToken(updatedUser),
-            message: "Role updated successfully"
-        });
-    } catch (error) {
-        console.error("Update role error:", error);
-        res.status(500).json({ message: "Failed to update role" });
-    }
-};
 
 
 export const forgotPassword = async (req, res) => {
