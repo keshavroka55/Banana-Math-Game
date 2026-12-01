@@ -154,6 +154,13 @@ export const refreshToken = async (req, res) => {
 
         const user = req.refreshTokenRecord.user;
 
+        // A deactivated user must not get a new access token.
+        if (!user.isActive) {
+            await deleteAllUserRefreshTokens(user.id);
+            clearRefreshCookie(res);
+            return res.status(403).json({ message: "This account has been deactivated." });
+        }
+
         // Rotate: generate new refresh token + new CSRF token
         const newAccessToken = generateAccessToken(user);
         const newRefreshToken = generateRefreshToken(user);
@@ -276,6 +283,11 @@ export const registerAdmin = async (req, res) => {
 export const googleCallback = async (req, res) => {
     try {
         const user = req.user;
+
+        
+        if (!user.isActive) {
+            return res.redirect(`${config.CLIENT_URL}/login?error=account_disabled`);
+        }
 
         const { accessToken, refreshToken, csrfToken } = await issueTokens(user, req);
         setRefreshCookie(res, refreshToken);

@@ -1,7 +1,7 @@
 import express from "express";
 import { verifyToken } from "../../middleware/authMiddleware.js";
 import { allowRoles } from "../../middleware/role.middleware.js";
-import { handleGetStats, handleListUsers, handleListGames } from "./admin.controller.js";
+import { handleGetStats, handleListUsers, handleListGames, handleChangeRole, handleSetStatus } from "./admin.controller.js";
 
 const router = express.Router();
 
@@ -12,5 +12,8 @@ router.use(verifyToken, allowRoles("admin"));
 router.get("/stats", handleGetStats);
 router.get("/users", handleListUsers);
 router.get("/games", handleListGames);
+
+router.patch("/users/:id/role", handleChangeRole);
+router.patch("/users/:id/status", handleSetStatus);
 
 export default router;

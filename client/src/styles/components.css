@@ -52,6 +52,7 @@
 .badge-saved { background: var(--success-bg); color: var(--success); margin-left: 0; }
 .badge-temp { background: var(--accent-soft); margin-left: 0; }
 .badge-admin { background: var(--text); color: #fff; }
+.badge-off { background: var(--danger-bg); color: var(--danger); margin-left: 0; }
 
 /* ── Dialog ────────────────────────────────────────────── */
 .dialog { border: none; border-radius: var(--radius); padding: 1.5rem; max-width: 420px; width: calc(100% - 2rem); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25); color: var(--text); }

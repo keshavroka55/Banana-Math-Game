@@ -1,5 +1,7 @@
 import prisma from "../../prisma.js";
 import { getLeaderboard } from "../leaderboard/leaderboard.service.js";
+import { AppError } from "../../utils/AppError.js";
+import { deleteAllUserRefreshTokens } from "../../services/token.service.js";
 
 const PAGE_SIZE = 10;
 
@@ -97,3 +99,36 @@ const toGameRow = (game) => ({
     startedAt: game.startedAt,
     completedAt: game.completedAt,
 });
+
+// new one
+
+// ─── Manage a user (change role, activate / deactivate) ──────────────────────
+const ROLES = ["player", "admin"];
+const MANAGED_FIELDS = { id: true, name: true, email: true, role: true, isActive: true };
+
+async function getManagedUser(adminId, targetId) {
+    if (targetId === adminId) {
+        throw new AppError(400, "You cannot change your own account.");
+    }
+    const target = await prisma.user.findUnique({ where: { id: targetId } });
+    if (!target) throw new AppError(404, "User not found");
+}
+
+export async function changeRole({ adminId, targetId, role }) {
+    if (!ROLES.includes(role)) throw new AppError(400, "Role must be player or admin");
+    await getManagedUser(adminId, targetId);
+
+    return prisma.user.update({ where: { id: targetId }, data: { role }, select: MANAGED_FIELDS });
+}
+
+export async function setActive({ adminId, targetId, isActive }) {
+    if (typeof isActive !== "boolean") throw new AppError(400, "isActive must be true or false");
+    await getManagedUser(adminId, targetId);
+
+    const user = await prisma.user.update({ where: { id: targetId }, data: { isActive }, select: MANAGED_FIELDS });
+
+    // Log the user out everywhere: without refresh tokens they cannot get a new access token.
+    if (!isActive) await deleteAllUserRefreshTokens(targetId);
+
+    return user;
+}

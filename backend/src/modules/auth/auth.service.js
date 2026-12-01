@@ -19,7 +19,7 @@ export const registerUser = async ({ name, email, password, role }) => {
     const user = await prisma.user.create({
         data: { name, email, password: hashed, role: role, emailVerified: false },
     });
-    
+
     await publishUserRegisteredEvent(user);
 
     console.log("Registration is successful!");
@@ -39,6 +39,9 @@ export const loginUser = async ({ email, password }) => {
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) throw new Error("Invalid credentials");
+
+    // deactivate acconts 
+    if (!user.isActive) throw new Error("This account has been deactivated. Please contact an administrator.");
 
     const accessToken = generateAccessToken(user);
     console.log("Login is successful!");

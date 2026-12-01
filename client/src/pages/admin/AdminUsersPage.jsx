@@ -8,8 +8,32 @@ import FormField from '../../components/FormField'
 import Pagination from '../../components/Pagination'
 import { PageLoader } from '../../components/Spinner'
 import { useAsync } from '../../hooks/useAsync'
-import { createAdmin, getUsers } from '../../services/adminService'
+import { useAuth } from '../../hooks/useAuth'
+import { changeUserRole, createAdmin, getUsers, setUserActive } from '../../services/adminService'
 import { formatDate } from '../../utils/format'
+
+// Wording for the confirmation dialog.
+function describeAction({ user, kind }) {
+  if (kind === 'role') {
+    const makeAdmin = user.role !== 'admin'
+    return {
+      title: makeAdmin ? 'Make this user an admin?' : 'Make this user a player?',
+      message: makeAdmin
+        ? `${user.email} will be able to see all users and game records.`
+        : `${user.email} will lose access to the admin area.`,
+      confirmLabel: makeAdmin ? 'Make admin' : 'Make player',
+      danger: makeAdmin,
+    }
+  }
+  return {
+    title: user.isActive ? 'Deactivate this account?' : 'Activate this account?',
+    message: user.isActive
+      ? `${user.email} will be logged out and will not be able to log in until you activate the account again.`
+      : `${user.email} will be able to log in again.`,
+    confirmLabel: user.isActive ? 'Deactivate' : 'Activate',
+    danger: user.isActive,
+  }
+}
 
 export default function AdminUsersPage() {
   const [searchText, setSearchText] = useState('') // what the admin is typing
@@ -27,6 +51,33 @@ export default function AdminUsersPage() {
 
   const load = useCallback(() => getUsers({ search, page }), [search, page])
   const { data, error, isLoading, reload } = useAsync(load)
+
+  // ── Change a role / deactivate an account ──
+  const { user: me } = useAuth()
+  const [pending, setPending] = useState(null) // { user, kind: 'role' | 'status' } waiting for "Are you sure?"
+  const [working, setWorking] = useState(false)
+  const [actionError, setActionError] = useState('')
+
+  const handleActionConfirm = async () => {
+    setWorking(true)
+    setActionError('')
+    try {
+      if (pending.kind === 'role') {
+        await changeUserRole(pending.user.id, pending.user.role === 'admin' ? 'player' : 'admin')
+      } else {
+        await setUserActive(pending.user.id, !pending.user.isActive)
+      }
+      reload()
+    } catch (actionFailure) {
+      setActionError(actionFailure.message)
+    } finally {
+      setWorking(false)
+      setPending(null)
+    }
+  }
+
+  // Text of the confirmation dialog for the action the admin clicked.
+  const pendingText = pending && describeAction(pending)
 
   // ── Create another administrator ──
   const [form, setForm] = useState({ name: '', email: '', password: '' })
@@ -81,7 +132,7 @@ export default function AdminUsersPage() {
             <div className="table-wrap">
               <table className="table">
                 <thead>
-                  <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col" className="num">Games</th><th scope="col" className="hide-small">Joined</th></tr>
+                  <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col" className="num">Games</th><th scope="col">Status</th><th scope="col" className="hide-small">Joined</th><th scope="col">Actions</th></tr>
                 </thead>
                 <tbody>
                   {data.users.map((u) => (
@@ -90,7 +141,23 @@ export default function AdminUsersPage() {
                       <td>{u.email}</td>
                       <td><span className={`badge ${u.role === 'admin' ? 'badge-admin' : ''}`}>{u.role}</span></td>
                       <td className="num">{u.gamesPlayed}</td>
+                      <td><span className={`badge ${u.isActive ? 'badge-saved' : 'badge-off'}`}>{u.isActive ? 'active' : 'deactivated'}</span></td>
                       <td className="hide-small">{formatDate(u.createdAt)}</td>
+                      <td>
+                        {/* The server also refuses this - hiding the buttons is only for convenience. */}
+                        {u.id === me?.id ? (
+                          <span>You</span>
+                        ) : (
+                          <div className="button-row">
+                            <Button variant="secondary" onClick={() => setPending({ user: u, kind: 'role' })}>
+                              {u.role === 'admin' ? 'Make player' : 'Make admin'}
+                            </Button>
+                            <Button variant={u.isActive ? 'danger' : 'secondary'} onClick={() => setPending({ user: u, kind: 'status' })}>
+                              {u.isActive ? 'Deactivate' : 'Activate'}
+                            </Button>
+                          </div>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -99,9 +166,7 @@ export default function AdminUsersPage() {
             <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onPageChange={setPage} />
           </>
         )}
-        <p className="notice">
-          Disabling accounts and changing roles are not available: the backend has no endpoint for these actions yet.
-        </p>
+        <ErrorMessage message={actionError} />
       </Card>
 
       <Card title="Create another administrator">
@@ -114,6 +179,17 @@ export default function AdminUsersPage() {
           <Button type="submit">Create administrator</Button>
         </form>
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(pending)}
+        title={pendingText?.title ?? ''}
+        message={pendingText?.message ?? ''}
+        confirmLabel={pendingText?.confirmLabel}
+        danger={pendingText?.danger}
+        loading={working}
+        onCancel={() => setPending(null)}
+        onConfirm={handleActionConfirm}
+      />
 
       <ConfirmDialog
         open={confirming}

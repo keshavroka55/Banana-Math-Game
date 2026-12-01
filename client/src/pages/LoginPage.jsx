@@ -7,13 +7,20 @@ import FormField from '../components/FormField'
 import GoogleButton from '../components/GoogleButton'
 import { useAuth } from '../hooks/useAuth'
 
+
+
+const REDIRECT_ERRORS = {
+  oauth_failed: 'Google sign-in failed. Please try again.',
+  account_disabled: 'This account has been deactivated. Please contact an administrator.',
+}
+
 export default function LoginPage() {
   const { user, handleLogin } = useAuth()
   const location = useLocation()
   const [searchParams] = useSearchParams()
 
   const [form, setForm] = useState({ email: '', password: '' })
-  const [error, setError] = useState(searchParams.get('error') === 'oauth_failed' ? 'Google sign-in failed. Please try again.' : '')
+  const [error, setError] = useState(REDIRECT_ERRORS[searchParams.get('error')] ?? '')
   const [submitting, setSubmitting] = useState(false)
 
   // Once logged in, `user` is set and this redirect runs: back to the page the visitor

@@ -18,3 +18,23 @@ export const handleListUsers = async (req, res) => {
 export const handleListGames = async (req, res) => {
     res.json(await adminService.listGames({ page: readPage(req.query) }));
 };
+
+// PATCH /api/admin/users/:id/role     body: { role: "player" | "admin" }
+export const handleChangeRole = async (req, res) => {
+    const user = await adminService.changeRole({
+        adminId: req.user.id,
+        targetId: req.params.id,
+        role: req.body?.role,
+    });
+    res.json({ user });
+};
+
+// PATCH /api/admin/users/:id/status   body: { isActive: true | false }
+export const handleSetStatus = async (req, res) => {
+    const user = await adminService.setActive({
+        adminId: req.user.id,
+        targetId: req.params.id,
+        isActive: req.body?.isActive,
+    });
+    res.json({ user });
+};

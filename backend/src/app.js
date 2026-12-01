@@ -10,6 +10,8 @@ import gameRoutes from "./modules/game/game.routes.js";
 import leaderboardRoutes from "./modules/leaderboard/leaderboard.routes.js";
 import adminRoutes from "../src/modules/admin/admin.routes.js";
 
+import { AppError } from "./utils/AppError.js";
+
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -48,6 +50,18 @@ app.use("/api/auth", authRoutes);
 app.use("/api/games", gameRoutes);
 app.use("/api/leaderboard", leaderboardRoutes);
 app.use("/api/admin", adminRoutes);
+
+
+
+// central Error handler. 
+app.use((err, req, res, next) => {
+    const known = err instanceof AppError || (err.status >= 400 && err.status < 500);
+    if (!known) console.error("Unexpected error:", err);
+
+    res.status(known ? err.status : 500).json({
+        message: known ? err.message : "Something went wrong",
+    });
+});
 
 
 connectRabbitMQ();

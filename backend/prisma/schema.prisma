@@ -18,6 +18,7 @@ model User {
    // Google Auth related fields 
   googleId            String?   @unique @map("google_id")
   emailVerified       Boolean   @default(false) @map("email_verified")
+  isActive            Boolean   @default(true) @map("is_active")
   emailVerificationToken String? @map("email_verification_token")
   passwordResetToken  String?   @map("password_reset_token")
   passwordResetExpiry DateTime? @map("password_reset_expiry")
