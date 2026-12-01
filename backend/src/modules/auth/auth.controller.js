@@ -286,7 +286,7 @@ export const googleCallback = async (req, res) => {
         if (user.isNewUser) {
             redirectPath = "/select-role";
         } else {
-            redirectPath = user.role === "admin" || user.role === "chef"
+            redirectPath = user.role === "admin" || user.role === "player"
                 ? "/dashboard"
                 : "/home";
         }
