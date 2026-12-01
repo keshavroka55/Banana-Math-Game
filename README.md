@@ -1,141 +1,172 @@
-# 🍌 Banana Math Game
+# Banana Math Game
 
-The game uses the **Banana API** to generate random image-based math questions. The player selects an answer from four options and receives immediate feedback while their score is tracked.
+A full-stack math puzzle game. The player looks at a picture puzzle from the **Banana API**, picks one of four answers, and earns points. Registered players get saved game history, a leaderboard and Google login. Admins get a dashboard to see users and games.
+
+Built for **CIS046-3 Software For Enterprise** (Assignment 1).
 
 ---
 
 ## Features
 
-* Random math questions from the Banana API
-* Four multiple-choice answers
-* Automatically generated incorrect answers
-* Correct and incorrect answer feedback
-* Score tracking
-* Responsive design for mobile and desktop
----
-
-## Technologies
-
-* HTML5
-* CSS3
-* JavaScript
-* Node.js
-* PostgreSql
-* Git & GitHub
-* Vercel
-* Render
+- Picture math puzzles from the Banana API, four answer choices each
+- Guest mode: play one question at a time, nothing is saved
+- Registered players: 10-round games, score, game history, leaderboard
+- Register / login with email and password, or with Google
+- Forgot-password email flow
+- Role-based access: `player` and `admin`
+- Admin dashboard: stats, users, games, leaderboard
+- Welcome email sent in the background through RabbitMQ
+- Falls back to saved puzzles if the Banana API is down
 
 ---
 
-## How It Works
+## How it is built
 
-1. The game requests a new question from the Banana API.
-2. The API returns a question image and its correct solution.
-3. JavaScript generates three incorrect answers.
-4. The four answers are displayed as buttons.
-5. The player selects an answer.
-6. The answer is checked against the API solution.
-7. The score increases when the answer is correct.
-8. A new question is loaded automatically.
-
----
-
-## Assignment Themes
-
-This project was developed for **CIS046-3 Software For Enterprise** and is designed around the four themes required by the assignment.
-
-### 1. Version Control
-
-Git and GitHub are used to manage the development of the project.
-
-Version control allows changes to the HTML, CSS and JavaScript files to be tracked and provides a history of the development process.
-
-It also helps keep the project organised into separate components.
-
-### 2. Event-Driven Programming
-
-The game uses JavaScript events to respond to user actions.
-
-For example, when a player clicks an answer button, an event listener calls the answer-checking function.
-
-```javascript
-button.addEventListener("click", () => {
-    checkAnswer(button.dataset.answer);
-});
+```text
+React client  ──HTTP/JSON──►  Express API  ──►  PostgreSQL (Prisma)
+ (client/)                    (backend/)   ──►  Banana API (puzzles)
+                                           ──►  RabbitMQ ──► Worker ──► Email (SMTP)
+                                           ──►  Google OAuth
 ```
 
-The game also uses asynchronous events when communicating with the external API.
+| Part | Technology |
+|---|---|
+| Client | React 19, Vite, React Router |
+| API | Node.js, Express 5 |
+| Database | PostgreSQL with Prisma |
+| Messaging | RabbitMQ (amqplib) |
+| Email | Nodemailer |
+| Auth | JWT, HttpOnly cookie, bcrypt, Passport (Google) |
+
+### Folders
+
+```text
+backend/          Express API, Prisma schema, RabbitMQ worker
+  src/modules/    auth, game, admin, leaderboard
+  src/events/     event publishers (RabbitMQ)
+  worker.js       background worker that sends emails
+client/           React app
+banana-scraper/   script + saved copy of puzzles (offline fallback)
+progress/         planning notes
+```
+
+---
+
+## Run it locally
+
+You need Node.js 20+, PostgreSQL and RabbitMQ running.
+
+**1. Backend**
+
+```bash
+cd backend
+npm install
+cp .env.example .env      # then fill in the values (see below)
+npx prisma migrate deploy
+npm run dev               # API on http://localhost:5000
+```
+
+**2. Worker** (second terminal, sends the emails)
+
+```bash
+cd backend
+npm run worker
+```
+
+**3. Client** (third terminal)
+
+```bash
+cd client
+npm install
+cp .env.example .env      # VITE_API_URL=http://localhost:5000
+npm run dev               # http://localhost:3000
+```
+
+### Environment variables (`backend/.env`)
+
+| Name | What it is |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` | long random strings for signing tokens |
+| `CLIENT_URL` | frontend address, used for CORS (`http://localhost:3000`) |
+| `RABBITMQ_URL` | e.g. `amqp://localhost:5672` |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM` | SMTP settings for sending email |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | Google login (optional) |
+
+Never commit your real `.env` file.
+
+---
+
+## The four assignment themes
+
+### 1. Version control
+
+- Git and GitHub, with one branch per feature and merged through pull requests
+- Work is planned in GitHub Issues and linked to PRs
+- Releases are tagged with semantic versions (`v0.1.0` auth, `v0.2.0` game history, `v1.0.0` final)
+- The code is split into modules (`auth`, `game`, `admin`, `leaderboard`) so each change stays small and easy to review
+
+### 2. Event-driven programming
+
+- **In the browser:** click and form events, plus asynchronous `fetch` calls
+- **In the backend:** when a user registers, the API publishes a `USER_REGISTERED` event to RabbitMQ and carries on. A separate worker picks it up and sends the welcome email, so slow email never blocks registration
+- Queue is durable and messages are persistent; the worker acknowledges a message only after the email is sent
+- Failed messages are retried and then moved to a dead-letter queue *(in progress)*
+- A `GAME_COMPLETED` event is published when a game finishes and handled by a second consumer *(in progress)*
 
 ### 3. Interoperability
 
-The game communicates with an external service through the **Banana API**.
+Every connection between systems uses an open standard:
 
-JavaScript sends an HTTP request to the API and receives data in JSON format.
+| Connection | Protocol |
+|---|---|
+| React client ↔ Express API | REST over HTTP, JSON |
+| Express API ↔ Banana API | HTTP GET, JSON (third-party service) |
+| Express API ↔ RabbitMQ | AMQP |
+| Worker ↔ mail server | SMTP |
+| Express API ↔ Google | OAuth 2.0 |
 
-```text
-JavaScript Game
-       ↓
-    HTTP Request
-       ↓
-   Banana API
-       ↓
-   JSON Response
-       ↓
-Question + Solution
-```
+The Banana API is written by someone else, so the backend checks every response, uses a 10 second timeout, and falls back to saved puzzles if it fails. The correct answer stays on the server and is never sent to the browser.
 
-This demonstrates how software components developed independently can communicate through a common interface.
+### 4. Virtual identity
 
-### 4. Virtual Identity
-
-Virtual identity is an important theme of the assignment.
-
-The current version of the game does not use user accounts, passwords or cookies. The player's score is currently maintained only during the active browser session.
-
-Authentication and persistent user identity can therefore be considered as a possible extension of the application.
+- Passwords are hashed with bcrypt, never stored as plain text
+- Login gives a short-lived **access token** (15 min, kept in memory only) and a long-lived **refresh token** (7 days, HttpOnly cookie)
+- The refresh token is rotated on every use and only its hash is stored in the database
+- A CSRF token protects the endpoints that use the cookie
+- Google login is also supported
+- Roles (`player`, `admin`) are checked on the server for every protected route
+- Players can only see their own game history
 
 ---
 
-## Banana API
+## API overview
 
-The game uses the Banana API provided by the University of Bedfordshire example resources.
-
-API:
-
-https://marcconrad.com/uob/banana/api.php
-
-Documentation:
-
-https://marcconrad.com/uob/banana/doc.php
-
-The API provides a question image and its corresponding solution.
+| Method | Route | Access |
+|---|---|---|
+| POST | `/api/auth/register`, `/login` | public |
+| POST | `/api/auth/refresh-token`, `/logout` | cookie + CSRF |
+| GET | `/api/auth/me` | logged in |
+| GET | `/api/games/question` | guest or player |
+| POST | `/api/games/answer` | guest or player |
+| POST | `/api/games` | player (start a game) |
+| GET | `/api/games/history` | player |
+| GET | `/api/leaderboard` | public |
+| GET | `/api/admin/stats`, `/users`, `/games` | admin |
+| GET | `/api/health` | public |
 
 ---
 
+## Credits and references
 
-## Assignment
-
-**Unit:** CIS046-3 Software For Enterprise
-
-**Assignment:** 1
-
-**Assessment:** Individual artifact submission and video
-
-**Video:** Maximum 10 minutes
-
-The video should demonstrate the working system and discuss:
-
-* Version Control
-* Event-Driven Programming
-* Interoperability
-* Virtual Identity
-
-The assignment also requires the full working source code to be submitted as supporting material.
+- **Banana API** by Marc Conrad, University of Bedfordshire: https://marcconrad.com/uob/banana/doc.php
+- `banana-scraper/` saves puzzles from the Banana API for offline fallback; the images belong to the Banana API
+- Libraries: Express, Prisma, Passport, amqplib, Nodemailer, React, Vite
+- AI assistance: some code and documentation were written with help from an AI assistant (Claude) and reviewed by me. Parts are marked in code comments.
 
 ---
 
 ## Author
 
-**Keshav Roka**
-
-BSc Software Engineering
+**Keshav Roka**, BSc Software Engineering
+Unit: CIS046-3 Software For Enterprise
