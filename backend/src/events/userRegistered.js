@@ -1,9 +1,4 @@
-import {getRabbitChannel,QUEUE_NAME,} from "../config/rabbitmq.js";
-
-
 export const publishUserRegisteredEvent = async (user) => {
-    const channel = getRabbitChannel();
-
     const event = {
         event: "USER_REGISTERED",
         data: {
@@ -14,13 +9,20 @@ export const publishUserRegisteredEvent = async (user) => {
         createdAt: new Date().toISOString(),
     };
 
-    channel.sendToQueue(
-        QUEUE_NAME,
-        Buffer.from(JSON.stringify(event)),
-        {
-            persistent: true,
-        }
-    );
+    try {
+        const channel = getRabbitChannel();
 
-    console.log("USER_REGISTERED event published:", event);
+        channel.sendToQueue(QUEUE_NAME, Buffer.from(JSON.stringify(event)), {
+            persistent: true,
+        });
+
+        console.log("USER_REGISTERED event published:", event);
+        return true;
+    } catch (error) {
+        console.error(
+            `Could not publish USER_REGISTERED for ${user.email}. User was still created:`,
+            error.message
+        );
+        return false;
+    }
 };

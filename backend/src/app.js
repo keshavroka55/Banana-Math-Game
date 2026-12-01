@@ -50,8 +50,6 @@ app.use("/api/leaderboard", leaderboardRoutes);
 app.use("/api/admin", adminRoutes);
 
 
-connectRabbitMQ().catch((err) => {
-    console.error("RabbitMQ connection failed; welcome-email events will be disabled:", err.message);
-});
+connectRabbitMQ();
 
 export default app;
