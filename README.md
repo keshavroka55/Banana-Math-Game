@@ -111,8 +111,8 @@ Never commit your real `.env` file.
 - **In the browser:** click and form events, plus asynchronous `fetch` calls
 - **In the backend:** when a user registers, the API publishes a `USER_REGISTERED` event to RabbitMQ and carries on. A separate worker picks it up and sends the welcome email, so slow email never blocks registration
 - Queue is durable and messages are persistent; the worker acknowledges a message only after the email is sent
-- Failed messages are retried and then moved to a dead-letter queue *(in progress)*
-- A `GAME_COMPLETED` event is published when a game finishes and handled by a second consumer *(in progress)*
+- If the email fails, the worker retries 3 times and then moves the message to a dead-letter queue (`welcome_email.dead`), so a bad message can never loop forever
+- If RabbitMQ is down, registration still works and the API and worker reconnect by themselves
 
 ### 3. Interoperability
 
