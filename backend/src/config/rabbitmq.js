@@ -12,6 +12,7 @@ let connection = null;
 let channel = null;
 let reconnectTimer = null;
 let reconnectAttempts = 0;
+console.log("[rabbit-api] channel ready, queue:", QUEUE_NAME);
 
 // Wait 2s, 4s, 8s ... up to 30s between reconnect attempts.
 const nextReconnectDelay = () =>
@@ -36,6 +37,7 @@ const scheduleReconnect = () => {
  */
 export const connectRabbitMQ = async () => {
     try {
+        console.log("[rabbit-api] connecting to:", process.env.RABBITMQ_URL?.replace(/\/\/.*@/, "//***@"));
         connection = await amqp.connect(process.env.RABBITMQ_URL);
         channel = await connection.createChannel();
 
@@ -57,7 +59,7 @@ export const connectRabbitMQ = async () => {
         console.log("RabbitMQ connected");
     } catch (error) {
         console.error("RabbitMQ connection failed:", error.message);
-        connection?.close().catch(() => {}); // do not leave a half-open connection
+        connection?.close().catch(() => { }); // do not leave a half-open connection
         connection = null;
         channel = null;
         scheduleReconnect();

@@ -42,6 +42,8 @@ const handleFailure = async (channel, message, error) => {
 const handleMessage = (channel) => async (message) => {
     if (!message) return; // RabbitMQ cancelled this consumer
 
+    console.log("[worker] GOT MESSAGE:", message.content.toString(), "redelivered:", message.fields.redelivered);
+
     try {
         const event = JSON.parse(message.content.toString());
         console.log("Received event:", event.event);
@@ -73,13 +75,14 @@ const startWorker = async () => {
             setTimeout(startWorker, RECONNECT_BASE_MS);
         });
 
-        await channel.consume(QUEUE_NAME, handleMessage(channel));
+        const { consumerTag } = await channel.consume(QUEUE_NAME, handleMessage(channel));
+        console.log("[worker] consuming", QUEUE_NAME, "as", consumerTag, "on", process.env.RABBITMQ_URL?.replace(/\/\/.*@/, "//***@"));
 
         console.log("RabbitMQ worker connected");
         console.log(`Waiting for messages from "${QUEUE_NAME}"`);
     } catch (error) {
         console.error("RabbitMQ worker failed to start:", error.message);
-        connection?.close().catch(() => {});
+        connection?.close().catch(() => { });
         setTimeout(startWorker, RECONNECT_BASE_MS);
     }
 };

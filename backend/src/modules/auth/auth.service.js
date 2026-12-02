@@ -1,7 +1,6 @@
 import prisma from "../../prisma.js";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import { sendPasswordResetEmail } from "../../services/email/index.js";
 import { generateAccessToken } from "../../utils/tokenUtils.js";
 import { publishUserRegisteredEvent } from "../../events/userRegistered.js";
 
@@ -20,7 +19,11 @@ export const registerUser = async ({ name, email, password, role }) => {
         data: { name, email, password: hashed, role: role, emailVerified: false },
     });
 
-    await publishUserRegisteredEvent(user);
+
+    // welcome email event triggered. 
+    console.log("[register] user created, publishing event for:", user.email);
+    const published = await publishUserRegisteredEvent(user);
+    console.log("[register] publish result:", published);
 
     console.log("Registration is successful!");
     console.log("Registered User:", { id: user.id, name: user.name, email: user.email, role: user.role })
@@ -49,7 +52,7 @@ export const loginUser = async ({ email, password }) => {
     return { user, accessToken };
 };
 
-
+// not intregated to the client side and the email services for now later on update. 
 
 export const requestPasswordReset = async (email) => {
     const user = await prisma.user.findUnique({ where: { email } });

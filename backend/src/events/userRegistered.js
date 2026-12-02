@@ -13,10 +13,8 @@ export const publishUserRegisteredEvent = async (user) => {
 
     try {
         const channel = getRabbitChannel();
-
-        channel.sendToQueue(QUEUE_NAME, Buffer.from(JSON.stringify(event)), {
-            persistent: true,
-        });
+        const ok = channel.sendToQueue(QUEUE_NAME, Buffer.from(JSON.stringify(event)), { persistent: true });
+        console.log("[publish] sendToQueue returned:", ok, "queue:", QUEUE_NAME);
 
         console.log("USER_REGISTERED event published:", event);
         return true;
